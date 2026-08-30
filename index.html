@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FreshPlan — AI Food Price &amp; Meal Planning Assistant</title>
+<style>
+:root{
+  --brand-1:#16a34a;
+  --brand-2:#22c55e;
+  --brand-3:#84cc16;
+  --brand-grad:linear-gradient(120deg,#16a34a 0%,#22c55e 45%,#84cc16 100%);
+  --accent-wash:rgba(22,163,74,.08);
+  --good:#16a34a;
+  --warning:#f59e0b;
+  --serious:#f97316;
+  --critical:#ef4444;
+  --surface:#ffffff;
+  --surface-2:#f8fafc;
+  --page:#f3f6f4;
+  --border:#e2e8e4;
+  --ink:#0f172a;
+  --ink-2:#475569;
+  --muted:#94a3b8;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.05);
+  --shadow-md:0 10px 30px rgba(15,23,42,.10);
+  --radius:14px;
+  --side-w:232px;
+  --side-w-sm:68px;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:var(--page);
+  color:var(--ink);
+  font-size:14px;
+  line-height:1.5;
+}
+button,input,select{font-family:inherit;font-size:inherit;}
+
+/* ---------- Login ---------- */
+#login-screen{
+  position:fixed;inset:0;z-index:100;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(-45deg,#0f2e1c,#14532d,#166534,#15803d);
+  background-size:300% 300%;
+  animation:loginGrad 14s ease infinite;
+  transition:opacity .4s ease, transform .4s ease;
+}
+#login-screen.leaving{opacity:0;transform:scale(1.04);pointer-events:none;}
+@keyframes loginGrad{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.login-card{
+  background:var(--surface);
+  border-radius:20px;
+  padding:36px 34px 30px;
+  width:380px;
+  max-width:90vw;
+  box-shadow:var(--shadow-md);
+  animation:fadeSlideUp .5s ease both;
+}
+.login-card h1{font-size:1.3rem;margin:2px 0 2px;}
+.login-card p.sub{color:var(--ink-2);margin:0 0 20px;font-size:.88rem;}
+.persona-row{display:flex;flex-direction:column;gap:10px;margin-bottom:18px;}
+.persona-btn{
+  display:flex;justify-content:space-between;align-items:center;
+  border:1.5px solid var(--border);border-radius:12px;
+  padding:12px 14px;cursor:pointer;text-align:left;background:var(--surface-2);
+  transition:.2s ease;
+}
+.persona-btn:hover{border-color:var(--brand-2);background:var(--accent-wash);}
+.persona-btn.selected{border-color:var(--brand-1);background:var(--accent-wash);box-shadow:0 0 0 3px rgba(22,163,74,.12);}
+.persona-btn .name{font-weight:700;}
+.persona-btn .meta{font-size:.78rem;color:var(--ink-2);}
+.persona-btn .budget-chip{font-weight:700;color:var(--brand-1);font-size:.85rem;}
+.btn-primary{
+  width:100%;padding:12px;border:none;border-radius:10px;color:#fff;font-weight:700;
+  background:var(--brand-grad);background-size:200% 200%;
+  cursor:pointer;animation:flow 6s ease infinite;
+}
+.btn-primary:hover{filter:brightness(1.05);}
+.login-hint{margin-top:14px;font-size:.76rem;color:var(--muted);text-align:center;}
+@keyframes flow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes fadeSlideUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+
+/* ---------- Shell ---------- */
+.app-shell{display:flex;min-height:100vh;}
+.sidebar{
+  position:fixed;top:0;left:0;bottom:0;width:var(--side-w);
+  background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:18px 12px;z-index:40;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 18px;}
+.brand .logo{font-size:22px;}
+.brand .brand-text{font-weight:800;font-size:1.02rem;}
+.brand .brand-text small{display:block;font-weight:500;color:var(--muted);font-size:.68rem;}
+nav#tabs{display:flex;flex-direction:column;gap:3px;flex:1;}
+nav#tabs button{
+  display:flex;align-items:center;gap:10px;
+  border:none;background:transparent;border-radius:10px;
+  padding:10px 12px;font-weight:600;color:var(--ink-2);cursor:pointer;
+  text-align:left;position:relative;transition:.18s ease;
+}
+nav#tabs button .ic{font-size:16px;width:20px;text-align:center;}
+nav#tabs button:hover{background:var(--accent-wash);color:var(--ink);}
+nav#tabs button.active{
+  background:var(--brand-grad);background-size:200% 200%;color:#fff;
+  animation:flow 6s ease infinite;box-shadow:var(--shadow-sm);
+}
+.nav-badge{
+  margin-left:auto;background:var(--critical);color:#fff;font-size:.68rem;font-weight:700;
+  border-radius:99px;padding:1px 7px;animation:badgePulse 1.8s ease-in-out infinite;
+}
+@keyframes badgePulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.5);}50%{box-shadow:0 0 0 5px rgba(239,68,68,0);}}
+.sidebar-footer{border-top:1px solid var(--border);padding-top:12px;font-size:.76rem;color:var(--muted);}
+
+.content{flex:1;margin-left:var(--side-w);display:flex;flex-direction:column;min-width:0;}
+.topbar{
+  position:sticky;top:0;z-index:30;background:rgba(255,255,255,.9);backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;
+}
+.topbar .title h2{margin:0;font-size:1.05rem;}
+.topbar .title span{font-size:.78rem;color:var(--muted);}
+.topbar .right{display:flex;align-items:center;gap:12px;}
+.week-chip{background:var(--surface-2);border:1px solid var(--border);border-radius:99px;padding:6px 14px;font-size:.8rem;font-weight:600;color:var(--ink-2);}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--brand-grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;}
+.ask-ai-btn{
+  border:none;border-radius:10px;padding:9px 16px;font-weight:700;color:#fff;cursor:pointer;
+  background:var(--brand-grad);background-size:200% 200%;animation:flow 6s ease infinite;
+}
+
+main{max-width:1120px;width:100%;margin:0 auto;padding:24px 28px 60px;}
+section.tab{display:none;}
+section.tab.active{display:block;}
+section.tab.active > *{animation:fadeSlideUp .4s ease both;}
+section.tab.active > *:nth-child(2){animation-delay:.05s;}
+section.tab.active > *:nth-child(3){animation-delay:.1s;}
+section.tab.active > *:nth-child(4){animation-delay:.15s;}
+section.tab.active > *:nth-child(n+5){animation-delay:.2s;}
+
+.banner{
+  background:#fffbea;border:1px solid #fde68a;color:#92400e;border-radius:12px;
+  padding:10px 16px;font-size:.82rem;margin-bottom:18px;display:flex;gap:8px;align-items:center;
+}
+
+.grid{display:grid;gap:16px;}
+.grid.stats{grid-template-columns:repeat(4,1fr);}
+.grid.two{grid-template-columns:1.3fr .9fr;}
+@media (max-width:900px){.grid.stats{grid-template-columns:repeat(2,1fr);}.grid.two{grid-template-columns:1fr;}}
+
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px 20px;transition:.25s ease;
+}
+.card.hoverable:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);}
+.card h3{margin:0 0 12px;font-size:.92rem;}
+.card .card-sub{font-size:.78rem;color:var(--muted);margin-top:-8px;margin-bottom:14px;}
+
+.tile{position:relative;overflow:hidden;padding-left:22px;}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--brand-grad);opacity:0;transition:.2s;}
+.tile:hover::before{opacity:1;}
+.tile .label{font-size:.76rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+.tile .value{font-size:28px;font-weight:800;margin:4px 0 2px;}
+.tile .note{font-size:.78rem;color:var(--ink-2);}
+.tile .note.up-good{color:var(--good);font-weight:600;}
+.tile .note.down-bad{color:var(--critical);font-weight:600;}
+
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:700;}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
+.pill.good{color:var(--good);background:rgba(22,163,74,.1);}
+.pill.warning{color:var(--warning);background:rgba(245,158,11,.12);}
+.pill.serious{color:var(--serious);background:rgba(249,115,22,.12);animation:glowWarn 2.2s ease-in-out infinite;}
+.pill.critical{color:var(--critical);background:rgba(239,68,68,.12);animation:glowCrit 1.8s ease-in-out infinite;}
+@keyframes glowWarn{0%,100%{box-shadow:0 0 0 0 rgba(249,115,22,.25)}50%{box-shadow:0 0 0 5px rgba(249,115,22,0)}}
+@keyframes glowCrit{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.3)}50%{box-shadow:0 0 0 6px rgba(239,68,68,0)}}
+
+.barchart{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:10px;}
+.barcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;cursor:pointer;}
+.barcol .bar{
+  width:100%;border-radius:6px 6px 3px 3px;background:var(--brand-grad);background-size:200% 200%;
+  animation:flow 6s ease infinite;transition:.2s ease;
+}
+.barcol:hover .bar{filter:brightness(1.08) saturate(1.1);transform:scaleY(1.03);}
+.barcol .lbl{font-size:.7rem;color:var(--muted);}
+#tooltip{
+  position:fixed;pointer-events:none;background:var(--ink);color:#fff;font-size:.72rem;
+  padding:6px 10px;border-radius:8px;transform:translate(-50%,calc(-100% - 10px));z-index:200;
+}
+#tooltip[hidden]{display:none;}
+
+table{width:100%;border-collapse:collapse;font-size:.84rem;}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;padding:8px 10px;border-bottom:1px solid var(--border);}
+td{padding:11px 10px;border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+tr.sim-row{display:none;}
+tr.sim-row.shown{display:table-row;animation:fadeSlideUp .4s ease both;}
+
+.meal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;}
+@media (max-width:900px){.meal-grid{grid-template-columns:repeat(2,1fr);}}
+.meal-card{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface-2);}
+.meal-card .day{font-size:.7rem;color:var(--muted);font-weight:700;text-transform:uppercase;}
+.meal-card .name{font-weight:700;margin:4px 0 6px;font-size:.85rem;}
+.meal-card .cost{font-size:.8rem;color:var(--ink-2);}
+.meal-card .tag{display:inline-block;margin-top:6px;font-size:.68rem;font-weight:700;color:var(--brand-1);background:var(--accent-wash);padding:2px 8px;border-radius:99px;}
+
+.budget-bar-outer{height:10px;border-radius:99px;background:var(--surface-2);border:1px solid var(--border);overflow:hidden;margin-top:8px;}
+.budget-bar-inner{height:100%;background:var(--brand-grad);border-radius:99px;}
+
+.list-item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);}
+.list-item:last-child{border-bottom:none;}
+.list-item .li-main{font-weight:600;font-size:.86rem;}
+.list-item .li-sub{font-size:.78rem;color:var(--ink-2);margin-top:2px;}
+
+.checklist label{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:.86rem;cursor:pointer;}
+.checklist label:last-child{border-bottom:none;}
+.checklist input{width:16px;height:16px;accent-color:var(--brand-1);}
+.checklist .qty{margin-left:auto;color:var(--ink-2);font-size:.8rem;}
+.checklist input:checked + span{text-decoration:line-through;color:var(--muted);}
+
+.feed-card{border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px;}
+.feed-card .feed-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.feed-card .store{font-weight:700;font-size:.84rem;}
+.feed-card .when{font-size:.74rem;color:var(--muted);}
+.feed-card .body{font-size:.84rem;color:var(--ink-2);}
+.feed-card .relevance{margin-top:8px;}
+
+.rec{border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;transition:.2s;}
+.rec.accepted{border-color:var(--good);background:rgba(22,163,74,.05);}
+.rec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.rec-head .rec-title{font-weight:700;font-size:.88rem;}
+.rec-body{font-size:.85rem;color:var(--ink-2);margin-bottom:10px;}
+.rec-actions{display:flex;gap:8px;}
+.rec-actions button{border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:7px 14px;font-weight:600;font-size:.8rem;cursor:pointer;}
+.rec-actions .accept{background:var(--brand-1);color:#fff;border:none;}
+.rec-actions .reject{color:var(--critical);}
+.rec-status{font-size:.8rem;font-weight:600;color:var(--good);display:none;}
+.rec.accepted .rec-actions{display:none;}
+.rec.accepted .rec-status{display:block;}
+.modify-box{display:none;margin-top:10px;gap:8px;}
+.modify-box.open{display:flex;}
+.modify-box input{flex:1;border:1px solid var(--border);border-radius:8px;padding:8px 10px;}
+.modify-box button{border:none;background:var(--brand-1);color:#fff;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;}
+
+/* ---------- Chat panel ---------- */
+#chat-panel{
+  position:fixed;top:0;right:0;bottom:0;width:340px;max-width:90vw;background:var(--surface);
+  border-left:1px solid var(--border);box-shadow:var(--shadow-md);z-index:80;
+  display:flex;flex-direction:column;transform:translateX(105%);
+  transition:transform .35s cubic-bezier(.22,.61,.36,1);
+}
+#chat-panel.open{transform:translateX(0);}
+.chat-head{padding:16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.chat-head strong{font-size:.9rem;}
+.chat-head button{border:none;background:none;font-size:18px;cursor:pointer;color:var(--muted);}
+.chat-body{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;}
+.msg{max-width:85%;padding:9px 12px;border-radius:12px;font-size:.83rem;line-height:1.45;}
+.msg.bot{background:var(--surface-2);align-self:flex-start;border-bottom-left-radius:3px;}
+.msg.user{background:var(--brand-1);color:#fff;align-self:flex-end;border-bottom-right-radius:3px;}
+.chat-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 14px;}
+.chip{border:1px solid var(--border);background:var(--surface-2);border-radius:99px;padding:6px 12px;font-size:.76rem;cursor:pointer;}
+.chip:hover{background:var(--accent-wash);border-color:var(--brand-2);}
+
+.hidden{display:none !important;}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition-duration:.01ms !important;}
+}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-card">
+    <h1>🥗 FreshPlan</h1>
+    <p class="sub">AI food price &amp; meal planning assistant — pick a demo student to explore</p>
+    <div class="persona-row" id="persona-row"></div>
+    <button class="btn-primary" id="login-btn">Log in</button>
+    <p class="login-hint">Mockup only — no account needed, all data below is hardcoded sample data.</p>
+  </div>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">🥗</div>
+      <div class="brand-text">FreshPlan<small>Food price &amp; meal AI</small></div>
+    </div>
+    <nav id="tabs">
+      <button class="active" data-tab="overview"><span class="ic">📊</span><span>Overview</span></button>
+      <button data-tab="planner"><span class="ic">🍽️</span><span>Meal Planner</span></button>
+      <button data-tab="alerts"><span class="ic">📈</span><span>Price Alerts</span><span class="nav-badge" id="alert-badge">2</span></button>
+      <button data-tab="shopping"><span class="ic">🛒</span><span>Shopping List</span></button>
+      <button data-tab="feed"><span class="ic">🏬</span><span>Store Feed</span></button>
+      <button data-tab="advisor"><span class="ic">🤖</span><span>AI Advisor</span></button>
+    </nav>
+    <div class="sidebar-footer">CS203 · Human-AI Collaborative<br/>Software Development</div>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <div class="title">
+        <h2 id="topbar-title">Overview</h2>
+        <span>Week of Mon 31 Aug – Sun 6 Sep</span>
+      </div>
+      <div class="right">
+        <span class="week-chip" id="budget-chip">Budget $40 / week</span>
+        <button class="ask-ai-btn" id="open-chat-btn">✨ Ask AI</button>
+        <div class="avatar" id="avatar-initials">SA</div>
+      </div>
+    </header>
+
+    <main>
+
+      <!-- OVERVIEW -->
+      <section class="tab active" id="tab-overview">
+        <div class="banner">⚠️ Prototype notice: this is a static demo — all data is hardcoded sample data, no backend yet.</div>
+
+        <div class="grid stats">
+          <div class="card tile hoverable">
+            <div class="label">Weekly budget</div>
+            <div class="value" id="stat-budget">$40.00</div>
+            <div class="note">Vegetarian · 1 person</div>
+          </div>
+          <div class="card tile hoverable">
+            <div class="label">Planned spend</div>
+            <div class="value" id="stat-planned">$34.60</div>
+            <div class="note up-good">$5.40 under budget</div>
+          </div>
+          <div class="card tile hoverable">
+            <div class="label">Saved from promos</div>
+            <div class="value" id="stat-saved">$3.20</div>
+            <div class="note up-good">2 promo ingredients used</div>
+          </div>
+          <div class="card tile hoverable">
+            <div class="label">Active alerts</div>
+            <div class="value" id="stat-alerts">2</div>
+            <div class="note down-bad">1 needs a decision</div>
+          </div>
+        </div>
+
+        <div class="grid two" style="margin-top:16px;">
+          <div class="card hoverable">
+            <h3>Projected daily spend this week</h3>
+            <div class="card-sub">Hover a bar for the meal driving that day's cost</div>
+            <div class="barchart" id="barchart"></div>
+          </div>
+          <div class="card hoverable">
+            <h3>Recent alerts</h3>
+            <div class="card-sub">Filtered for relevance to your plan &amp; budget</div>
+            <div id="overview-alerts"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLANNER -->
+      <section class="tab" id="tab-planner">
+        <div class="card hoverable" style="margin-bottom:16px;">
+          <h3>This week's plan</h3>
+          <div class="card-sub" id="planner-sub">Generated from your budget, dietary preference and current cheapest prices</div>
+          <div class="meal-grid" id="meal-grid"></div>
+          <div style="margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;font-size:.82rem;font-weight:600;">
+              <span>Total: <span id="planner-total">$34.60</span> of <span id="planner-budget">$40.00</span></span>
+              <span class="pill good"><span class="dot"></span>Within budget</span>
+            </div>
+            <div class="budget-bar-outer"><div class="budget-bar-inner" id="budget-bar" style="width:86%"></div></div>
+          </div>
+        </div>
+        <div class="card hoverable">
+          <h3>Why this plan?</h3>
+          <p style="font-size:.86rem;color:var(--ink-2);margin:0;" id="planner-explanation">
+            Selected 7 vegetarian meals totalling $34.60 of your $40 budget. Took advantage of the current
+            tofu and broccoli prices, and used two pasta-based meals to keep cost down after this week's
+            egg price rise.
+          </p>
+        </div>
+      </section>
+
+      <!-- ALERTS -->
+      <section class="tab" id="tab-alerts">
+        <div class="card hoverable" style="margin-bottom:16px;">
+          <h3>Price &amp; promotion changes</h3>
+          <div class="card-sub">Only changes that are both relevant to your plan and large enough to matter are surfaced — this is the signal-vs-noise filter in action.</div>
+          <table>
+            <thead><tr><th>Ingredient</th><th>Change</th><th>Impact</th><th>Status</th></tr></thead>
+            <tbody id="alerts-table"></tbody>
+          </table>
+        </div>
+        <div class="card hoverable">
+          <h3>Simulate a market change</h3>
+          <p class="card-sub" style="margin-bottom:14px;">Click to see how a new price update flows through to a relevant alert.</p>
+          <button class="btn-primary" style="width:auto;padding:10px 20px;" id="simulate-btn">
+            ▶ Simulate: Chicken breast +18% at FairPrice
+          </button>
+        </div>
+      </section>
+
+      <!-- SHOPPING -->
+      <section class="tab" id="tab-shopping">
+        <div class="grid two">
+          <div class="card hoverable">
+            <h3>Shopping list — FairPrice</h3>
+            <div class="checklist" id="shopping-fairprice"></div>
+          </div>
+          <div class="card hoverable">
+            <h3>Shopping list — Sheng Siong</h3>
+            <div class="checklist" id="shopping-shengsiong"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEED -->
+      <section class="tab" id="tab-feed">
+        <div class="card hoverable">
+          <h3>Store promotions feed</h3>
+          <div class="card-sub">Simulated weekly promotions from nearby supermarkets, flagged for relevance to your plan.</div>
+          <div id="feed-list"></div>
+        </div>
+      </section>
+
+      <!-- ADVISOR -->
+      <section class="tab" id="tab-advisor">
+        <div class="card hoverable">
+          <h3>AI recommendations</h3>
+          <div class="card-sub">Every suggestion shows its reasoning and needs your OK before anything changes — you're always in control.</div>
+          <div id="rec-list"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div id="tooltip" hidden></div>
+
+<div id="chat-panel">
+  <div class="chat-head">
+    <strong>✨ Ask FreshPlan AI</strong>
+    <button id="close-chat-btn">✕</button>
+  </div>
+  <div class="chat-body" id="chat-body"></div>
+  <div class="chat-chips">
+    <button class="chip" data-say="Why is salmon flagged?">Why is salmon flagged?</button>
+    <button class="chip" data-say="Am I within budget?">Am I within budget?</button>
+    <button class="chip" data-say="Swap Thursday's meal">Swap Thursday's meal</button>
+  </div>
+</div>
+
+<script>
+const PERSONAS = {
+  studentA: {
+    initials: "SA", name: "Student A", diet: "Vegetarian", budget: 40, household: 1,
+    days: ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
+    dailyCost: [4.2, 5.8, 4.6, 6.1, 5.0, 4.4, 4.5],
+    dailyTip: ["Tofu Stir Fry","Veggie Pasta","Tofu Curry Bowl","Egg Fried Rice","Simple Pasta & Egg","Tofu Stir Fry","Veggie Pasta"],
+    meals: [
+      {day:"Mon", name:"Tofu Stir Fry", cost:4.20, tag:"Vegetarian"},
+      {day:"Tue", name:"Veggie Pasta", cost:5.80, tag:"Vegetarian"},
+      {day:"Wed", name:"Tofu Curry Bowl", cost:4.60, tag:"Vegetarian"},
+      {day:"Thu", name:"Egg Fried Rice", cost:6.10, tag:"No restriction"},
+      {day:"Fri", name:"Simple Pasta & Egg", cost:5.00, tag:"No restriction"},
+      {day:"Sat", name:"Tofu Stir Fry", cost:4.40, tag:"Vegetarian"},
+      {day:"Sun", name:"Veggie Pasta", cost:4.50, tag:"Vegetarian"},
+    ],
+    planned:34.60, saved:3.20,
+    explanation:"Selected 7 vegetarian meals totalling $34.60 of your $40 budget. Took advantage of the current tofu and broccoli prices, and used two pasta-based meals to keep cost down after this week's egg price rise.",
+    alerts:[
+      {ingredient:"Tofu", change:"Promotion at FairPrice — 15% cheaper", impact:"$1.80", pill:"good", status:"Used in Mon & Sat meals"},
+      {ingredient:"Egg", change:"+8% at FairPrice", impact:"$0.60", pill:"warning", status:"Small — plan unchanged"},
+    ],
+    shopping:{
+      fairprice:[["Tofu","0.6 kg — $3.00"],["Broccoli","0.5 kg — $1.75"],["Rice","0.4 kg — $1.20"],["Spinach","0.1 kg — $0.40"]],
+      shengsiong:[["Pasta","0.45 kg — $1.26"],["Egg","5 pcs — $1.35"]]
+    },
+    feed:[
+      {store:"FairPrice", when:"Promo runs Thu–Wed", body:"Tofu 15% off this cycle.", tag:"good", tagText:"Relevant — used in your plan"},
+      {store:"Sheng Siong", when:"Promo runs Aug 21–Sep 3", body:"Chicken breast bundle deal.", tag:"muted", tagText:"Not relevant — you're vegetarian"},
+    ],
+    recs:[
+      {title:"Keep Thursday's egg meal as-is", body:"Egg only rose 8% and you need just 3 pieces — the dollar impact ($0.24) is too small to be worth changing your plan.", accepted:false},
+      {title:"Use FairPrice for tofu this week", body:"FairPrice's tofu promotion (15% off) is cheaper than your default store for the 0.6kg you need across two meals — switching saves about $1.80.", accepted:false},
+    ]
+  },
+  studentB: {
+    initials: "SB", name: "Student B", diet: "High protein", budget: 100, household: 1,
+    days: ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
+    dailyCost: [9.9, 11.4, 8.5, 12.1, 10.6, 9.2, 8.8],
+    dailyTip: ["Grilled Chicken & Rice","Salmon & Spinach Bowl","Chicken Salad","Salmon & Spinach Bowl","Grilled Chicken & Rice","Chicken Salad","Egg Fried Rice"],
+    meals: [
+      {day:"Mon", name:"Grilled Chicken & Rice", cost:9.90, tag:"High protein"},
+      {day:"Tue", name:"Salmon & Spinach Bowl", cost:11.40, tag:"High protein"},
+      {day:"Wed", name:"Chicken Salad", cost:8.50, tag:"High protein"},
+      {day:"Thu", name:"Salmon & Spinach Bowl", cost:12.10, tag:"High protein"},
+      {day:"Fri", name:"Grilled Chicken & Rice", cost:10.60, tag:"High protein"},
+      {day:"Sat", name:"Chicken Salad", cost:9.20, tag:"High protein"},
+      {day:"Sun", name:"Egg Fried Rice", cost:8.80, tag:"No restriction"},
+    ],
+    planned:70.50, saved:8.40,
+    explanation:"Selected 7 high-protein meals totalling $70.50 of your $100 budget. Salmon was bought at FairPrice's promotional price for both salmon meals, saving roughly $8.40 versus the regular price.",
+    alerts:[
+      {ingredient:"Salmon", change:"Promotion at FairPrice — 33% cheaper", impact:"$8.40", pill:"good", status:"Used in Tue & Thu meals"},
+      {ingredient:"Chicken breast", change:"+18% at FairPrice", impact:"$6.00", pill:"critical", status:"Needs a decision"},
+    ],
+    shopping:{
+      fairprice:[["Salmon","0.5 kg — $4.00"],["Spinach","0.35 kg — $1.40"],["Rice","0.4 kg — $1.20"]],
+      shengsiong:[["Chicken breast","0.8 kg — $7.08"],["Broccoli","0.15 kg — $0.53"],["Egg","3 pcs — $0.81"]]
+    },
+    feed:[
+      {store:"FairPrice", when:"Promo runs Thu–Wed", body:"Salmon 33% off this cycle.", tag:"good", tagText:"Relevant — used twice in your plan"},
+      {store:"Sheng Siong", when:"Promo runs Aug 21–Sep 3", body:"Chicken breast price increased 18% this week.", tag:"critical", tagText:"Relevant — you need 0.8kg this week"},
+    ],
+    recs:[
+      {title:"Swap Saturday's chicken salad for a tofu-based meal", body:"Chicken breast rose 18% and you still need 0.8kg this week — swapping Saturday's meal for a plant-based alternative would save about $3.40 and keep you comfortably under budget.", accepted:false},
+      {title:"Buy salmon at FairPrice, not your default store", body:"FairPrice's 33% promotion beats your usual store for the 0.5kg you need this week — saves about $8.40 across Tuesday and Thursday's meals.", accepted:false},
+    ]
+  }
+};
+
+let current = null;
+
+// ---------- Login ----------
+const personaRow = document.getElementById("persona-row");
+let selectedKey = "studentA";
+function renderPersonaPicker(){
+  personaRow.innerHTML = "";
+  Object.entries(PERSONAS).forEach(([key,p])=>{
+    const btn = document.createElement("button");
+    btn.className = "persona-btn" + (key===selectedKey ? " selected" : "");
+    btn.innerHTML = `<div><div class="name">${p.name}</div><div class="meta">${p.diet} · ${p.household} person</div></div><div class="budget-chip">$${p.budget}/wk</div>`;
+    btn.addEventListener("click", ()=>{ selectedKey = key; renderPersonaPicker(); });
+    personaRow.appendChild(btn);
+  });
+}
+renderPersonaPicker();
+
+document.getElementById("login-btn").addEventListener("click", ()=>{
+  current = PERSONAS[selectedKey];
+  renderAll();
+  const screen = document.getElementById("login-screen");
+  screen.classList.add("leaving");
+  setTimeout(()=> screen.style.display="none", 400);
+});
+
+// ---------- Tabs ----------
+document.querySelectorAll("#tabs button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("#tabs button").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll("section.tab").forEach(s=>s.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-"+btn.dataset.tab).classList.add("active");
+    document.getElementById("topbar-title").textContent = btn.textContent.trim();
+  });
+});
+
+// ---------- Render ----------
+function pillHtml(kind, text){
+  const label = {good:"Good",warning:"Watch",serious:"Notable",critical:"Action needed"}[kind] || kind;
+  return `<span class="pill ${kind}"><span class="dot"></span>${text || label}</span>`;
+}
+
+function renderAll(){
+  document.getElementById("avatar-initials").textContent = current.initials;
+  document.getElementById("budget-chip").textContent = `Budget $${current.budget.toFixed(0)} / week`;
+
+  // Overview
+  document.getElementById("stat-budget").textContent = "$" + current.budget.toFixed(2);
+  document.getElementById("stat-planned").textContent = "$" + current.planned.toFixed(2);
+  document.getElementById("stat-saved").textContent = "$" + current.saved.toFixed(2);
+  document.getElementById("stat-alerts").textContent = current.alerts.length;
+
+  const under = (current.budget - current.planned).toFixed(2);
+  document.querySelector('#tab-overview .tile:nth-child(2) .note').textContent = `$${under} under budget`;
+  document.querySelector('#tab-overview .tile:nth-child(2) .note').className = "note up-good";
+
+  // bar chart
+  const bc = document.getElementById("barchart");
+  bc.innerHTML = "";
+  const max = Math.max(...current.dailyCost);
+  current.days.forEach((d,i)=>{
+    const col = document.createElement("div");
+    col.className = "barcol";
+    col.dataset.tip = `${d}: ${current.dailyTip[i]} — $${current.dailyCost[i].toFixed(2)}`;
+    const h = Math.round((current.dailyCost[i]/max)*100);
+    col.innerHTML = `<div class="bar" style="height:${h}%"></div><div class="lbl">${d}</div>`;
+    bc.appendChild(col);
+  });
+  attachTooltips();
+
+  // overview alerts
+  const oa = document.getElementById("overview-alerts");
+  oa.innerHTML = current.alerts.map(a=>`
+    <div class="list-item">
+      <div><div class="li-main">${a.ingredient}</div><div class="li-sub">${a.change}</div></div>
+      ${pillHtml(a.pill)}
+    </div>`).join("");
+
+  // planner
+  document.getElementById("planner-total").textContent = "$" + current.planned.toFixed(2);
+  document.getElementById("planner-budget").textContent = "$" + current.budget.toFixed(2);
+  document.getElementById("budget-bar").style.width = Math.min(100, Math.round((current.planned/current.budget)*100)) + "%";
+  document.getElementById("planner-explanation").textContent = current.explanation;
+  const mg = document.getElementById("meal-grid");
+  mg.innerHTML = current.meals.map(m=>`
+    <div class="meal-card">
+      <div class="day">${m.day}</div>
+      <div class="name">${m.name}</div>
+      <div class="cost">$${m.cost.toFixed(2)}</div>
+      <div class="tag">${m.tag}</div>
+    </div>`).join("");
+
+  // alerts table
+  const at = document.getElementById("alerts-table");
+  at.innerHTML = current.alerts.map(a=>`
+    <tr><td><strong>${a.ingredient}</strong></td><td>${a.change}</td><td>${a.impact}</td><td>${pillHtml(a.pill, a.status)}</td></tr>
+  `).join("") + `
+    <tr class="sim-row" id="sim-alert-row">
+      <td><strong>Chicken breast</strong></td>
+      <td>+18% at FairPrice</td>
+      <td>$6.00</td>
+      <td>${pillHtml("critical","Needs a decision")}</td>
+    </tr>`;
+  document.getElementById("alert-badge").textContent = current.alerts.length;
+  document.getElementById("simulate-btn").disabled = false;
+  document.getElementById("simulate-btn").textContent = "▶ Simulate: Chicken breast +18% at FairPrice";
+  document.getElementById("sim-alert-row").classList.remove("shown");
+
+  // shopping
+  document.getElementById("shopping-fairprice").innerHTML = current.shopping.fairprice.map(([n,q])=>`
+    <label><input type="checkbox"><span>${n}</span><span class="qty">${q}</span></label>`).join("");
+  document.getElementById("shopping-shengsiong").innerHTML = current.shopping.shengsiong.map(([n,q])=>`
+    <label><input type="checkbox"><span>${n}</span><span class="qty">${q}</span></label>`).join("");
+
+  // feed
+  document.getElementById("feed-list").innerHTML = current.feed.map(f=>`
+    <div class="feed-card">
+      <div class="feed-top"><span class="store">🏬 ${f.store}</span><span class="when">${f.when}</span></div>
+      <div class="body">${f.body}</div>
+      <div class="relevance">${pillHtml(f.tag==="muted"?"good":f.tag, f.tagText)}</div>
+    </div>`).join("");
+
+  // advisor
+  const rl = document.getElementById("rec-list");
+  rl.innerHTML = "";
+  current.recs.forEach((r,i)=>{
+    const div = document.createElement("div");
+    div.className = "rec";
+    div.innerHTML = `
+      <div class="rec-head"><span class="rec-title">${r.title}</span></div>
+      <div class="rec-body">${r.body}</div>
+      <div class="rec-actions">
+        <button class="accept">Accept</button>
+        <button class="modify">Modify</button>
+        <button class="reject">Reject</button>
+      </div>
+      <div class="modify-box"><input placeholder="e.g. swap for a fish meal instead" /><button class="send-mod">Send</button></div>
+      <div class="rec-status">✓ Applied to your plan</div>
+    `;
+    div.querySelector(".accept").addEventListener("click", ()=>{ div.classList.add("accepted"); });
+    div.querySelector(".reject").addEventListener("click", ()=>{ div.style.opacity=".45"; div.querySelectorAll("button").forEach(b=>b.disabled=true); });
+    div.querySelector(".modify").addEventListener("click", ()=>{ div.querySelector(".modify-box").classList.toggle("open"); });
+    div.querySelector(".send-mod").addEventListener("click", ()=>{ div.classList.add("accepted"); div.querySelector(".modify-box").classList.remove("open"); });
+    rl.appendChild(div);
+  });
+
+  // chat greeting
+  document.getElementById("chat-body").innerHTML = `<div class="msg bot">Hi ${current.name.split(" ")[0]}! Ask me about your plan, or tap a suggestion below.</div>`;
+}
+
+function attachTooltips(){
+  const tooltip = document.getElementById("tooltip");
+  document.querySelectorAll(".barcol").forEach(col=>{
+    col.addEventListener("mousemove", e=>{
+      tooltip.textContent = col.dataset.tip;
+      tooltip.style.left = e.clientX + "px";
+      tooltip.style.top = e.clientY + "px";
+      tooltip.hidden = false;
+    });
+    col.addEventListener("mouseleave", ()=> tooltip.hidden = true);
+  });
+}
+
+// ---------- Simulate button ----------
+document.getElementById("simulate-btn").addEventListener("click", (e)=>{
+  const row = document.getElementById("sim-alert-row");
+  row.classList.add("shown");
+  document.getElementById("stat-alerts").textContent = current.alerts.length + 1;
+  document.getElementById("alert-badge").textContent = current.alerts.length + 1;
+  e.target.disabled = true;
+  e.target.textContent = "✓ Simulated — new alert added below";
+});
+
+// ---------- Chat ----------
+const chatPanel = document.getElementById("chat-panel");
+document.getElementById("open-chat-btn").addEventListener("click", ()=> chatPanel.classList.add("open"));
+document.getElementById("close-chat-btn").addEventListener("click", ()=> chatPanel.classList.remove("open"));
+
+function addMsg(text, who){
+  const body = document.getElementById("chat-body");
+  const div = document.createElement("div");
+  div.className = "msg " + who;
+  div.textContent = text;
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+}
+
+function handleChat(text){
+  addMsg(text, "user");
+  const t = text.toLowerCase();
+  let reply = "I'm a scripted demo, so I only understand a few example questions — try one of the chips below!";
+  if (t.includes("salmon")) reply = "Salmon is flagged because it's 33% cheaper at FairPrice right now, and you have it in two meals this week — buying it there instead saves about $8.40.";
+  else if (t.includes("budget")) reply = `You're at $${current.planned.toFixed(2)} of your $${current.budget.toFixed(2)} weekly budget — that's $${(current.budget-current.planned).toFixed(2)} to spare.`;
+  else if (t.includes("swap") || t.includes("thursday")) reply = "Sure — I can swap Thursday's meal for a cheaper plant-based option. Head to the AI Advisor tab and hit Accept on that recommendation to apply it.";
+  setTimeout(()=> addMsg(reply, "bot"), 450);
+}
+document.querySelectorAll(".chip").forEach(chip=>{
+  chip.addEventListener("click", ()=> handleChat(chip.dataset.say));
+});
+</script>
+</body>
+</html>
